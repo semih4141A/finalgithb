@@ -12,6 +12,8 @@ public class Game1 : Game
     GameState currentState = GameState.Playing;
 
     SpriteFont gameFont;
+
+    Matrix cameraTransform;
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
@@ -115,9 +117,26 @@ public class Game1 : Game
             spawnTimer += dt;
             if (spawnTimer > spawnInterval)
             {
-                // Ekranın dışında rastgele bir nokta seç (Basitçe 800, 0 gibi)
                 Random rnd = new Random();
-                Vector2 spawnPos = new Vector2(rnd.Next(0, 800), -50);
+                Vector2 spawnPos = Vector2.Zero;
+                int side = rnd.Next(0, 4); // 0: Üst, 1: Alt, 2: Sol, 3: Sağ
+
+                switch (side)
+                {
+                    case 0: // Üst
+                        spawnPos = new Vector2(rnd.Next(-50, 850), -50);
+                        break;
+                    case 1: // Alt
+                        spawnPos = new Vector2(rnd.Next(-50, 850), 530);
+                        break;
+                    case 2: // Sol
+                        spawnPos = new Vector2(-50, rnd.Next(-50, 530));
+                        break;
+                    case 3: // Sağ
+                        spawnPos = new Vector2(850, rnd.Next(-50, 530));
+                        break;
+                }
+
                 enemies.Add(new Enemy(spawnPos, baseEnemySpeed));
                 spawnTimer = 0;
             }
@@ -253,6 +272,7 @@ public class Game1 : Game
             xpToNextLevel = 100;
             spawnInterval = 1.5f;
             baseEnemySpeed = 150f;
+            rotationSpeed = 3f; // Reset rotation speed
             enemies.Clear();
             gems.Clear();
             swordCount = 1;
@@ -272,6 +292,9 @@ public class Game1 : Game
             currentState = GameState.Playing;
         }
 
+        // Karakteri ekranın ortasına (400, 240) sabitlemek için dünyayı kaydırıyoruz
+        cameraTransform = Matrix.CreateTranslation(-playerPosition.X + 400, -playerPosition.Y + 240, 0);
+
         base.Update(gameTime);
     }
 
@@ -289,7 +312,7 @@ public class Game1 : Game
         }
 
         GraphicsDevice.Clear(Color.CornflowerBlue);
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, transformMatrix: cameraTransform);
 
         Vector2 playerOrigin = new Vector2(playerTexture.Width / 2, playerTexture.Height / 2);
         _spriteBatch.Draw(playerTexture, playerPosition, null, Color.White, 0f, playerOrigin, 0.5f, playerSide, 0f);
@@ -322,6 +345,10 @@ public class Game1 : Game
             // Buradaki 0.1f değerini elmas istediğin boyuta gelene kadar düşür (0.05f vb.)
             _spriteBatch.Draw(gemTexture, gem.Position, null, Color.White, 0f, gemOrigin, 0.1f, SpriteEffects.None, 0f);
         }
+
+        _spriteBatch.End();
+
+        _spriteBatch.Begin();
         // UI Göster
         if (currentState == GameState.Playing)
         {
