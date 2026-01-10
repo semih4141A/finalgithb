@@ -28,3 +28,6 @@ c:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\obj\Debug\net8.0-
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\character.xnb
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\sword.xnb
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\enemyzombie.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\obj\Debug\net8.0-windows\finalproject.sourcelink.json
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\gem.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\myfont.xnb

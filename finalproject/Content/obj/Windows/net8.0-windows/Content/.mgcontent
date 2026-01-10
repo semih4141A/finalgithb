@@ -6,10 +6,14 @@
   <SourceFiles>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/character.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/enemyzombie.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/File.spritefont</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/gem.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/sword.png</File>
   </SourceFiles>
   <DestFiles>
     <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File>myfont.spritefont</File>
     <File xsi:nil="true" />
     <File xsi:nil="true" />
   </DestFiles>
