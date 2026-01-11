@@ -1,2 +1,2 @@
 Source File,Dest File,Processor Type,Content Type,Source File Size,Dest File Size,Build Seconds
-"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/File.spritefont","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/myfont.xnb","FontDescriptionProcessor","SpriteFontContent",2068,21529,0,1283599
+"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/ghost.png","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/ghost.xnb","TextureProcessor","Texture2DContent",37230,999249,0,1350405

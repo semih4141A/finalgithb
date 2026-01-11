@@ -13,7 +13,7 @@ public class Game1 : Game
 
     SpriteFont gameFont;
 
-    Matrix cameraTransform;
+    Matrix cameraTransform = Matrix.Identity;
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
 
@@ -21,9 +21,13 @@ public class Game1 : Game
     Texture2D swordTexture;
     Vector2 playerPosition;
 
+    Texture2D ghostTexture;
+
     float rotationAngle = 0f; // Kılıcın dönme açısı
     float orbitRadius = 100f; // Kılıcın karaktere uzaklığı
     float rotationSpeed = 3f; // Dönüş hızı
+
+    float knockbackPower = 500f;
 
     Vector2 velocity = Vector2.Zero;
     float acceleration = 2000f;
@@ -49,6 +53,8 @@ public class Game1 : Game
     int swordCount = 1; // Başlangıçta 1 kılıç
     List<Vector2> swordPositions = new List<Vector2>();
     KeyboardState previousKeyState = Keyboard.GetState();
+    Random random = new Random(); // Class-level random
+    float ghostSpawnTimer = 0f; // Hayalet için ayrı timer
 
     public Game1()
     {
@@ -73,6 +79,7 @@ public class Game1 : Game
         enemyTexture = Content.Load<Texture2D>("enemyzombie");
         gemTexture = Content.Load<Texture2D>("gem");
         gameFont = Content.Load<SpriteFont>("myfont");
+        ghostTexture = Content.Load<Texture2D>("ghost");
 
         playerPosition = new Vector2(400, 240);
 
@@ -100,6 +107,10 @@ public class Game1 : Game
             playerPosition += velocity * dt;
             velocity -= velocity * friction * dt;
 
+            // Kamera oyuncuyu takip etsin
+            Vector2 screenCenter = new Vector2(GraphicsDevice.Viewport.Width / 2f, GraphicsDevice.Viewport.Height / 2f);
+            cameraTransform = Matrix.CreateTranslation(screenCenter.X - playerPosition.X, screenCenter.Y - playerPosition.Y, 0);
+
             rotationAngle += rotationSpeed * dt;
 
             swordPositions.Clear();
@@ -117,27 +128,49 @@ public class Game1 : Game
             spawnTimer += dt;
             if (spawnTimer > spawnInterval)
             {
-                Random rnd = new Random();
-                Vector2 spawnPos = Vector2.Zero;
-                int side = rnd.Next(0, 4); // 0: Üst, 1: Alt, 2: Sol, 3: Sağ
+                Vector2 finalSpawnPos = GetRandomSpawnPosition();
 
-                switch (side)
+                // 1. ZOMBİ AYARLARI (Varsayılan)
+                int zHealth = 1;
+                Color zColor = Color.White;
+
+                if (currentLevel >= 8)
                 {
-                    case 0: // Üst
-                        spawnPos = new Vector2(rnd.Next(-50, 850), -50);
-                        break;
-                    case 1: // Alt
-                        spawnPos = new Vector2(rnd.Next(-50, 850), 530);
-                        break;
-                    case 2: // Sol
-                        spawnPos = new Vector2(-50, rnd.Next(-50, 530));
-                        break;
-                    case 3: // Sağ
-                        spawnPos = new Vector2(850, rnd.Next(-50, 530));
-                        break;
+                    zHealth = 3;
+                    // Taktik burada: Çok KOYU bir kırmızı (Bordo) veriyoruz.
+                    // Hasar alınca "Color.Red" (Parlak) olacağı için fark çok net belli olur.
+                    zColor = new Color(60, 0, 0);
+                }
+                else if (currentLevel >= 4)
+                {
+                    zHealth = 2;
+                    zColor = new Color(255, 150, 150); // Açık Kırmızı (Level 4-7)
                 }
 
-                enemies.Add(new Enemy(spawnPos, baseEnemySpeed));
+                // 2. HAYALET AYARLARI (Varsayılan)
+                int gHealth = 2;
+                Color gColor = Color.White;
+
+                if (currentLevel >= 8)
+                {
+                    gHealth = 3;
+                    // Level 8 Hayaletler "Mor" ve daha korkunç olsun
+                    gColor = Color.MediumPurple;
+                }
+
+                // 3. SPAWN KARARI (%30 Hayalet, %70 Zombi)
+                // Hayaletler sadece Level 4 ve sonrasında gelmeye başlar
+                if (currentLevel >= 4 && random.Next(0, 100) < 30)
+                {
+                    // Hayalet Ekle
+                    enemies.Add(new Enemy(finalSpawnPos, baseEnemySpeed * 0.8f, gHealth, true, gColor));
+                }
+                else
+                {
+                    // Zombi Ekle
+                    enemies.Add(new Enemy(finalSpawnPos, baseEnemySpeed, zHealth, false, zColor));
+                }
+
                 spawnTimer = 0;
             }
 
@@ -194,14 +227,30 @@ public class Game1 : Game
 
                 if (enemyHit)
                 {
-                    // Düşmanın öldüğü tam noktaya bir elmas ekle
-                    Vector2 deathPos = enemies[e].Position;
-                    gems.Add(new ExperienceGem(deathPos));
-                    killCount++; // Kill sayısını artır
-                    enemies.RemoveAt(e);
-                    continue; // Sonraki düşmana geç
-                }
+                    // Sadece dokunulmazlık süresi bitmişse hasar ver
+                    if (enemies[e].HitTimer <= 0)
+                    {
+                        enemies[e].Health--; // Can azalt
+                        enemies[e].HitTimer = 0.2f; // 0.2 saniye dokunulmazlık ver (Tek yememesi için)
 
+                        // GERİ İTME (KNOCKBACK) HESAPLAMA
+                        Vector2 knockDirection = enemies[e].Position - playerPosition;
+                        if (knockDirection != Vector2.Zero) knockDirection.Normalize();
+
+                        // Düşmanı geriye fırlat
+                        enemies[e].KnockbackVelocity = knockDirection * knockbackPower;
+
+                        if (enemies[e].Health <= 0)
+                        {
+                            gems.Add(new ExperienceGem(enemies[e].Position));
+                            killCount++;
+                            enemies.RemoveAt(e);
+                        }
+                    }
+
+                    // Bu break çok önemli, kılıcın aynı karede tekrar vurmasını engeller
+                    break;
+                }
 
             }
 
@@ -242,6 +291,12 @@ public class Game1 : Game
                 ResetLevelUp();
             }
 
+            if (currentLevel >= 4 && kState.IsKeyUp(Keys.D3) && previousKeyState.IsKeyDown(Keys.D3))
+            {
+                knockbackPower += 150f; // İtme gücünü artır
+                ResetLevelUp();
+            }
+
             previousKeyState = kState;
         }
 
@@ -263,7 +318,6 @@ public class Game1 : Game
 
         void ResetGame()
         {
-            // Oyunu başlat
             playerHealth = 10;
             killCount = 0;
             playTime = 0f;
@@ -272,31 +326,28 @@ public class Game1 : Game
             xpToNextLevel = 100;
             spawnInterval = 1.5f;
             baseEnemySpeed = 150f;
-            rotationSpeed = 3f; // Reset rotation speed
+            rotationSpeed = 3f;
+            ghostSpawnTimer = 0f;
             enemies.Clear();
             gems.Clear();
             swordCount = 1;
+            playerPosition = new Vector2(400, 240); // Başlangıç pozisyonu
 
             currentState = GameState.Playing;
         }
 
         void ResetLevelUp()
         {
-            playerXP = 0;
-            xpToNextLevel += 50;
-
-            // Zombi sayısı ve hızı artsın
-            spawnInterval *= 0.85f; // Spawn aralığını %15 azalt (daha sık çıksın)
-            baseEnemySpeed *= 1.15f; // Zombi hızını %15 artır
-
-            currentState = GameState.Playing;
+            // Difficulty increases after level up
+            spawnInterval *= 0.9f; // Spawn daha sık
+            baseEnemySpeed *= 1.1f; // Düşmanlar daha hızlı
+            xpToNextLevel = (int)(xpToNextLevel * 1.15f); // Sonraki level için gereken XP artar
+            playerXP = 0; // XP sıfırla
+            currentState = GameState.Playing; // Oyuna dön
         }
-
-        // Karakteri ekranın ortasına (400, 240) sabitlemek için dünyayı kaydırıyoruz
-        cameraTransform = Matrix.CreateTranslation(-playerPosition.X + 400, -playerPosition.Y + 240, 0);
-
-        base.Update(gameTime);
     }
+
+
 
     protected override void Draw(GameTime gameTime)
     {
@@ -332,8 +383,10 @@ public class Game1 : Game
         {
             Vector2 enemyOrigin = new Vector2(enemyTexture.Width / 2, enemyTexture.Height / 2);
 
-            // Sondan bir önceki parametreye enemy.Side yazdık
-            _spriteBatch.Draw(enemyTexture, enemy.Position, null, Color.White,
+            // Tek bir 'Texture2D' değişkeni üzerinden karar ver
+            Texture2D currentTex = enemy.IsGhost ? ghostTexture : enemyTexture;
+
+            _spriteBatch.Draw(currentTex, enemy.Position, null, Color.White,
                               0f, enemyOrigin, 0.4f, enemy.Side, 0f);
         }
 
@@ -344,6 +397,19 @@ public class Game1 : Game
 
             // Buradaki 0.1f değerini elmas istediğin boyuta gelene kadar düşür (0.05f vb.)
             _spriteBatch.Draw(gemTexture, gem.Position, null, Color.White, 0f, gemOrigin, 0.1f, SpriteEffects.None, 0f);
+        }
+
+        foreach (var enemy in enemies)
+        {
+            Vector2 enemyOrigin = new Vector2(enemyTexture.Width / 2, enemyTexture.Height / 2);
+            Texture2D currentTex = enemy.IsGhost ? ghostTexture : enemyTexture;
+
+            // EĞER hasar almışsa Parlak Kırmızı (Red), 
+            // DEĞİLSE kendi doğuş rengi (TintColor) olsun.
+            Color drawColor = enemy.HitTimer > 0 ? Color.Red : enemy.TintColor;
+
+            _spriteBatch.Draw(currentTex, enemy.Position, null, drawColor,
+                              0f, enemyOrigin, 0.4f, enemy.Side, 0f);
         }
 
         _spriteBatch.End();
@@ -359,7 +425,18 @@ public class Game1 : Game
         if (currentState == GameState.LevelUp)
         {
             GraphicsDevice.Clear(Color.DarkSlateBlue);
-            _spriteBatch.DrawString(gameFont, "LEVEL UP!\n1 - Sword Count\n2 - Rotation Speed", new Vector2(200, 200), Color.Yellow);
+
+            // 1. Önce değişkeni tanımlıyoruz (İşte eksik olan buydu!)
+            string menuText = "LEVEL UP!\n1 - Sword Count\n2 - Rotation Speed";
+
+            // 2. Eğer Level 4 ve üzeriyse metne yeni satır ekliyoruz
+            if (currentLevel >= 4)
+            {
+                menuText += "\n3 - Knockback Power";
+            }
+
+            // 3. En sonda tek bir seferde bu değişkeni çizdiriyoruz
+            _spriteBatch.DrawString(gameFont, menuText, new Vector2(200, 200), Color.Yellow);
         }
 
 
@@ -371,34 +448,66 @@ public class Game1 : Game
         base.Draw(gameTime);
     }
 
+    private Vector2 GetRandomSpawnPosition()
+    {
+        Vector2 spawnPos = playerPosition;
+        int side = random.Next(0, 4);
+
+        // Rastgele bir açı ve mesafe kullanarak oyuncunun etrafında dairesel spawn yapalım
+        // Bu yöntem hayalet ve zombilerin aynı koordinatta üst üste binmesini engeller
+        float distance = 500f + (float)random.NextDouble() * 100f;
+        float angle = (float)random.NextDouble() * MathF.PI * 2;
+
+        return playerPosition + new Vector2(MathF.Cos(angle) * distance, MathF.Sin(angle) * distance);
+    }
+
     public class Enemy
     {
         public Vector2 Position;
         public float Speed;
         public float Radius = 20f;
-        public SpriteEffects Side = SpriteEffects.None; // Yeni: Bakış yönü
+        public SpriteEffects Side = SpriteEffects.None;
+        public int Health; // Yeni: Düşmanın canı
+        public bool IsGhost; // Yeni: Hayalet mi zombi mi?
 
-        public Enemy(Vector2 startPosition, float speed)
+        public Color TintColor;
+
+        public float HitTimer = 0f;
+
+        public Enemy(Vector2 startPosition, float speed, int health, bool isGhost, Color tint)
         {
             Position = startPosition;
             Speed = speed;
+            Health = health;
+            IsGhost = isGhost;
+            TintColor = tint;
         }
+
+        public Vector2 KnockbackVelocity = Vector2.Zero; // İtme hızı
 
         public void Update(Vector2 playerPos, float dt)
         {
-            Vector2 direction = playerPos - Position;
 
-            // Yön Kontrolü: Oyuncu soldaysa görseli çevir
-            if (direction.X > 0)
-                Side = SpriteEffects.FlipHorizontally;
+            if (HitTimer > 0)
+                HitTimer -= dt;
+            // 1. Önce itme kuvvetini sönümle (yavaş yavaş durdur)
+            if (KnockbackVelocity.Length() > 10f)
+                KnockbackVelocity -= KnockbackVelocity * 5f * dt;
             else
-                Side = SpriteEffects.None;
+                KnockbackVelocity = Vector2.Zero;
 
+            // 2. Normal hareket kodun
+            Vector2 direction = playerPos - Position;
             if (direction != Vector2.Zero) direction.Normalize();
-            Position += direction * Speed * dt;
+
+            // 3. POZİSYON GÜNCELLEME: Hem kendi hızı hem de itme hızı etkili olsun
+            Position += (direction * Speed + KnockbackVelocity) * dt;
+
+            // Yön kontrolü
+            if (direction.X > 0) Side = SpriteEffects.FlipHorizontally;
+            else Side = SpriteEffects.None;
         }
     }
-
     public class ExperienceGem
     {
         public Vector2 Position;
