@@ -19,6 +19,15 @@ public class Game1 : Game
 
     Texture2D playerTexture;
     Texture2D swordTexture;
+
+    Texture2D bossTexture;
+
+    Texture2D fenceTexture;
+
+    Texture2D backgroundTexture;
+
+    int[,] tileMap;
+    int tilesX, tilesY;
     Vector2 playerPosition;
 
     Texture2D ghostTexture;
@@ -28,6 +37,18 @@ public class Game1 : Game
     float rotationSpeed = 3f; // Dönüş hızı
 
     float knockbackPower = 500f;
+
+    Vector2 playerKnockback = Vector2.Zero; // Oyuncunun savrulma hızı
+    float playerHitTimer = 0f;
+
+    // HARİTA VE BOSS DEĞİŞKENLERİ
+    int mapWidth = 3000;  // Harita Genişliği
+    int mapHeight = 3000; // Harita Yüksekliği
+    Texture2D doorTexture;
+    Vector2 doorPosition; // Kapı haritanın ortalarında olsun
+    bool isBossActive = false; // Boss çıktı mı?
+    bool isDoorOpen = false;   // Kapı açıldı mı?
+    Enemy bossReference;       // Boss'un canını UI'da göstermek istersek diye referans
 
     Vector2 velocity = Vector2.Zero;
     float acceleration = 2000f;
@@ -39,7 +60,9 @@ public class Game1 : Game
     Texture2D gemTexture; // MGCB Editor'den bir elmas görseli eklemeyi unutma
     int playerXP = 0;
     int xpToNextLevel = 100; // İlk seviye için gereken XP
-    int playerHealth = 10; // Karakterin sağlığı
+    int playerHealth = 10;
+
+    Texture2D pixelTexture; // Karakterin sağlığı
     int killCount = 0; // Öldürdüğümüz zombi sayısı
     float playTime = 0f; // Oynanan süre
     int currentLevel = 0; // Şuan ki level
@@ -80,8 +103,35 @@ public class Game1 : Game
         gemTexture = Content.Load<Texture2D>("gem");
         gameFont = Content.Load<SpriteFont>("myfont");
         ghostTexture = Content.Load<Texture2D>("ghost");
+        doorTexture = Content.Load<Texture2D>("bossdoor");
+        backgroundTexture = Content.Load<Texture2D>("ground");
+        fenceTexture = Content.Load<Texture2D>("fence");
+        bossTexture = Content.Load<Texture2D>("boss");
+        tilesX = mapWidth / backgroundTexture.Width + 1;
+        tilesY = mapHeight / backgroundTexture.Height + 1;
+        tileMap = new int[tilesX, tilesY];
+
+        Random mapRnd = new Random();
+        for (int i = 0; i < tilesX; i++)
+        {
+            for (int j = 0; j < tilesY; j++)
+            {
+                // Her kare için rastgele bir yön (0-3) belirleyip hafızaya atıyoruz
+                tileMap[i, j] = mapRnd.Next(0, 4);
+            }
+        }
+
 
         playerPosition = new Vector2(400, 240);
+
+        int padding = 400;
+        int doorX = random.Next(padding, mapWidth - padding);
+        int doorY = random.Next(padding, mapHeight - padding);
+
+        doorPosition = new Vector2(doorX, doorY);
+
+        pixelTexture = new Texture2D(GraphicsDevice, 1, 1);
+        pixelTexture.SetData(new[] { Color.White });
 
         // TODO: use this.Content to load your game content here
     }
@@ -93,6 +143,22 @@ public class Game1 : Game
         {
             float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
             playTime += dt; // Zamanı takip et
+
+            // --- OYUNCU FİZİĞİ VE HASAR SÜRESİ ---
+            if (playerHitTimer > 0)
+                playerHitTimer -= dt; // Süreyi azalt
+
+            // Geri tepme (Knockback) sönümleme (Yavaş yavaş dursun)
+            if (playerKnockback.Length() > 10f)
+            {
+                playerKnockback -= playerKnockback * 5f * dt; // Sürtünme
+            }
+            else
+            {
+                playerKnockback = Vector2.Zero;
+            }
+
+            // -------------------------------------
             KeyboardState kState = Keyboard.GetState();
             Vector2 input = Vector2.Zero;
 
@@ -104,8 +170,30 @@ public class Game1 : Game
             if (input != Vector2.Zero) input.Normalize();
 
             velocity += input * acceleration * dt;
-            playerPosition += velocity * dt;
+            playerPosition += (velocity + playerKnockback) * dt;
             velocity -= velocity * friction * dt;
+
+            int borderPadding = 40;
+
+            playerPosition.X = Math.Clamp(playerPosition.X, 0, mapWidth);
+            playerPosition.Y = Math.Clamp(playerPosition.Y, 0, mapHeight);
+
+            // 2. BOSS KAPISI MANTIĞI
+            if (!isDoorOpen) // Kapı henüz açılmadıysa
+            {
+                float distToDoor = Vector2.Distance(playerPosition, doorPosition);
+
+                // Kapıya 150 birim yaklaştıysan ve E'ye bastıysan
+                if (distToDoor < 150f)
+                {
+
+                    if (kState.IsKeyDown(Keys.E))
+                    {
+                        SpawnBoss(); // Boss'u çağır
+                        isDoorOpen = true; // Kapıyı yok et/aç
+                    }
+                }
+            }
 
             // Kamera oyuncuyu takip etsin
             Vector2 screenCenter = new Vector2(GraphicsDevice.Viewport.Width / 2f, GraphicsDevice.Viewport.Height / 2f);
@@ -181,18 +269,45 @@ public class Game1 : Game
             }
 
             // Zombilerin oyuncuya çarptığı kontrolü
+            // --- DÜŞMAN - OYUNCU ÇARPIŞMASI (GÜNCELLENDİ) ---
             for (int e = enemies.Count - 1; e >= 0; e--)
             {
-                if (Vector2.Distance(playerPosition, enemies[e].Position) < 25f) // Oyuncu radyusı ~20-25
-                {
-                    playerHealth--; // 1 can kaybetsin
-                    enemies.RemoveAt(e); // Zombi ölsün
+                // Mesafe kontrolü (Boss büyük olduğu için mesafeyi biraz artırdık: 40f)
+                float hitDistance = enemies[e].IsBoss ? 45f : 25f;
 
+                if (Vector2.Distance(playerPosition, enemies[e].Position) < hitDistance)
+                {
+                    // 1. SENARYO: Çarpan Kişi BOSS ise
+                    if (enemies[e].IsBoss)
+                    {
+                        // Eğer oyuncu zaten hasar almamışsa (Arka arkaya 100 kere vurmasın)
+                        if (playerHitTimer <= 0)
+                        {
+                            playerHealth -= 3; // İSTEK 4: 3 Can götürsün
+                            playerHitTimer = 1.0f; // 1 saniye dokunulmazlık ve kırmızılık
+
+                            // İSTEK 1: Oyuncuyu Geri Fırlat (Knockback)
+                            Vector2 pushDir = playerPosition - enemies[e].Position;
+                            if (pushDir != Vector2.Zero) pushDir.Normalize();
+
+                            // Oyuncuyu 1000 gücünde fırlat!
+                            playerKnockback = pushDir * 1000f;
+
+                            // Boss ÖLMESİN! (Listeden silmiyoruz)
+                        }
+                    }
+                    // 2. SENARYO: Çarpan Kişi Normal Zombi ise
+                    else
+                    {
+                        playerHealth--; // 1 Can götür
+                        enemies.RemoveAt(e); // Zombi intihar saldırısı yaptığı için ölür
+                    }
+
+                    // Oyun Bitti Kontrolü
                     if (playerHealth <= 0)
                     {
                         currentState = GameState.GameOver;
                     }
-                    break;
                 }
             }
 
@@ -331,7 +446,19 @@ public class Game1 : Game
             enemies.Clear();
             gems.Clear();
             swordCount = 1;
-            playerPosition = new Vector2(400, 240); // Başlangıç pozisyonu
+            playerPosition = new Vector2(400, 240);
+
+            isDoorOpen = false;
+
+            // 2. Boss aktifse onu da iptal et
+            isBossActive = false;
+            bossReference = null;
+
+            // 3. Kapıyı haritanın yeni bir yerine ışınla (LoadContent'teki kodun aynısı)
+            int padding = 400; // Kenarlardan boşluk
+            int doorX = random.Next(padding, mapWidth - padding);
+            int doorY = random.Next(padding, mapHeight - padding);
+            doorPosition = new Vector2(doorX, doorY); // Başlangıç pozisyonu
 
             currentState = GameState.Playing;
         }
@@ -362,11 +489,97 @@ public class Game1 : Game
             return;
         }
 
-        GraphicsDevice.Clear(Color.CornflowerBlue);
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, transformMatrix: cameraTransform);
+        GraphicsDevice.Clear(Color.Black);
+        // Çizimi başlat
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, null, null, transformMatrix: cameraTransform);
+
+        // --- 1. ZEMİNİ DAHA GENİŞ ÇİZ (Padding Ekle) ---
+        Color groundTint = new Color(60, 60, 70);
+        Vector2 origin = new Vector2(backgroundTexture.Width / 2f, backgroundTexture.Height / 2f);
+
+        // Haritanın 1000 piksel dışından başlayıp 1000 piksel fazlasına kadar çiziyoruz
+        int visualPadding = 1000;
+
+        for (int x = -visualPadding; x < mapWidth + visualPadding; x += backgroundTexture.Width)
+        {
+            for (int y = -visualPadding; y < mapHeight + visualPadding; y += backgroundTexture.Height)
+            {
+                // Koordinatları hesapla
+                int tx = x / backgroundTexture.Width;
+                int ty = y / backgroundTexture.Height;
+
+                SpriteEffects effects = SpriteEffects.None;
+
+                // EĞER bu kare harita sınırlarımızın (0-3000) İÇİNDEYSE -> Hafızadaki yönü kullan
+                if (tx >= 0 && tx < tilesX && ty >= 0 && ty < tilesY)
+                {
+                    int flipType = tileMap[tx, ty];
+                    switch (flipType)
+                    {
+                        case 1: effects = SpriteEffects.FlipHorizontally; break;
+                        case 2: effects = SpriteEffects.FlipVertically; break;
+                        case 3: effects = SpriteEffects.FlipHorizontally | SpriteEffects.FlipVertically; break;
+                    }
+                }
+                // EĞER DIŞINDAYSA -> Düz çiz (Hata vermemesi için)
+                else
+                {
+                    effects = SpriteEffects.None;
+                }
+
+                Vector2 drawPos = new Vector2((int)(x + origin.X), (int)(y + origin.Y));
+
+                _spriteBatch.Draw(backgroundTexture, drawPos, null, groundTint, 0f, origin, 1.01f, effects, 0f);
+            }
+        }
+
+        // --- 2. ÇİTLERİ ÇİZ (KESİŞİM VERSİYONU) ---
+
+        int overlap = 30; // Senin bulduğun ideal ayar
+        int stepSize = fenceTexture.Width - overlap; // Adım aralığı
+        Vector2 fenceOrigin = new Vector2(fenceTexture.Width / 2f, fenceTexture.Height / 2f);
+
+        // --- YATAY DUVARLAR (ÜST ve ALT) ---
+        // X=0'dan başlayıp mapWidth'e kadar gidiyoruz.
+        // Böylece köşede dikey duvarla tam üst üste binecek.
+        for (int x = 0; x <= mapWidth; x += stepSize)
+        {
+            // Üst Duvar
+            _spriteBatch.Draw(fenceTexture, new Vector2(x, 0), null, Color.White, 0f, fenceOrigin, 1f, SpriteEffects.None, 0f);
+
+            // Alt Duvar
+            _spriteBatch.Draw(fenceTexture, new Vector2(x, mapHeight), null, Color.White, 0f, fenceOrigin, 1f, SpriteEffects.None, 0f);
+        }
+
+        // --- DİKEY DUVARLAR (SOL ve SAĞ) ---
+        // Y=0'dan başlayıp mapHeight'e kadar gidiyoruz.
+        for (int y = 0; y <= mapHeight; y += stepSize)
+        {
+            // Sol Duvar
+            _spriteBatch.Draw(fenceTexture, new Vector2(0, y), null, Color.White, MathHelper.PiOver2, fenceOrigin, 1f, SpriteEffects.None, 0f);
+
+            // Sağ Duvar
+            _spriteBatch.Draw(fenceTexture, new Vector2(mapWidth, y), null, Color.White, MathHelper.PiOver2, fenceOrigin, 1f, SpriteEffects.None, 0f);
+        }
+        // 1. Kapıyı Çiz (Eğer açılmadıysa)
+        if (!isDoorOpen)
+        {
+            Vector2 doorOrigin = new Vector2(doorTexture.Width / 2, doorTexture.Height / 2);
+            // Kapıyı biraz büyük çizelim (2.0f scale)
+            _spriteBatch.Draw(doorTexture, doorPosition, null, Color.White, 0f, doorOrigin, 2.0f, SpriteEffects.None, 0f);
+
+            // 2. Eğer yakındaysak "E" yazısını Kapının Üzerine Çiz
+            if (Vector2.Distance(playerPosition, doorPosition) < 150f)
+            {
+                _spriteBatch.DrawString(gameFont, "PRESS 'E' TO SUMMON BOSS", doorPosition - new Vector2(40, 80), Color.White);
+            }
+        }
 
         Vector2 playerOrigin = new Vector2(playerTexture.Width / 2, playerTexture.Height / 2);
-        _spriteBatch.Draw(playerTexture, playerPosition, null, Color.White, 0f, playerOrigin, 0.5f, playerSide, 0f);
+
+        Color playerColor = playerHitTimer > 0 ? Color.Red : Color.White;
+
+        _spriteBatch.Draw(playerTexture, playerPosition, null, playerColor, 0f, playerOrigin, 0.5f, playerSide, 0f);
 
         Vector2 swordOrigin = new Vector2(swordTexture.Width / 2, swordTexture.Height / 2);
 
@@ -379,15 +592,49 @@ public class Game1 : Game
             i++;
         }
 
+
+
+
+
+
+        // ... Düşman Çizim Döngüsü (Güncellendi) ...
         foreach (var enemy in enemies)
         {
             Vector2 enemyOrigin = new Vector2(enemyTexture.Width / 2, enemyTexture.Height / 2);
 
-            // Tek bir 'Texture2D' değişkeni üzerinden karar ver
-            Texture2D currentTex = enemy.IsGhost ? ghostTexture : enemyTexture;
+            // --- BURAYI DEĞİŞTİRİYORUZ ---
+            // Hangi resmi çizeceğimize karar veriyoruz:
+            Texture2D currentTex;
 
-            _spriteBatch.Draw(currentTex, enemy.Position, null, Color.White,
-                              0f, enemyOrigin, 0.4f, enemy.Side, 0f);
+            SpriteEffects finalSide = enemy.Side;
+
+            if (enemy.IsBoss)
+            {
+                currentTex = bossTexture; // Eğer Boss ise yeni yüklediğimiz resmi kullan
+
+                // Boss resminin merkezi farklı olabilir, o yüzden onun merkezini alalım
+                enemyOrigin = new Vector2(bossTexture.Width / 2, bossTexture.Height / 2);
+
+                if (enemy.Side == SpriteEffects.None)
+                    finalSide = SpriteEffects.FlipHorizontally;
+                else
+                    finalSide = SpriteEffects.None;
+            }
+            else if (enemy.IsGhost)
+            {
+                currentTex = ghostTexture;
+            }
+            else
+            {
+                currentTex = enemyTexture;
+            }
+            // -----------------------------
+
+            // Renk Ayarı: Hasar almışsa KIRMIZI, değilse kendi rengi
+            Color drawColor = enemy.HitTimer > 0 ? Color.Red : enemy.TintColor;
+
+            _spriteBatch.Draw(currentTex, enemy.Position, null, drawColor,
+                              0f, enemyOrigin, enemy.Scale, finalSide, 0f);
         }
 
         // Draw metodu içinde:
@@ -399,18 +646,7 @@ public class Game1 : Game
             _spriteBatch.Draw(gemTexture, gem.Position, null, Color.White, 0f, gemOrigin, 0.1f, SpriteEffects.None, 0f);
         }
 
-        foreach (var enemy in enemies)
-        {
-            Vector2 enemyOrigin = new Vector2(enemyTexture.Width / 2, enemyTexture.Height / 2);
-            Texture2D currentTex = enemy.IsGhost ? ghostTexture : enemyTexture;
 
-            // EĞER hasar almışsa Parlak Kırmızı (Red), 
-            // DEĞİLSE kendi doğuş rengi (TintColor) olsun.
-            Color drawColor = enemy.HitTimer > 0 ? Color.Red : enemy.TintColor;
-
-            _spriteBatch.Draw(currentTex, enemy.Position, null, drawColor,
-                              0f, enemyOrigin, 0.4f, enemy.Side, 0f);
-        }
 
         _spriteBatch.End();
 
@@ -439,6 +675,41 @@ public class Game1 : Game
             _spriteBatch.DrawString(gameFont, menuText, new Vector2(200, 200), Color.Yellow);
         }
 
+        if (isBossActive && bossReference != null && bossReference.Health > 0)
+        {
+            // Ekranın genişliği ve yüksekliği
+            int screenW = GraphicsDevice.Viewport.Width;
+            int screenH = GraphicsDevice.Viewport.Height;
+
+            // Barın Boyutları
+            int barWidth = 600; // Genişlik
+            int barHeight = 30; // Yükseklik
+
+            // Barı ekranın altına ortala
+            int barX = (screenW - barWidth) / 2;
+            int barY = screenH - 50;
+
+            // 1. ARKA PLAN (Siyah Çerçeve)
+            // Biraz daha büyük çiziyoruz ki çerçeve gibi dursun
+            Rectangle bgRect = new Rectangle(barX - 2, barY - 2, barWidth + 4, barHeight + 4);
+            _spriteBatch.Draw(pixelTexture, bgRect, Color.Black);
+
+            // 2. CAN HESAPLAMA
+            // (float) koymazsak tam sayı bölmesi yapar ve sonuç hep 0 çıkar!
+            float hpPercent = (float)bossReference.Health / (float)bossReference.MaxHealth;
+
+            // 3. CAN BARI (Kırmızı)
+            // Genişliği can yüzdesine göre çarpıyoruz
+            Rectangle fgRect = new Rectangle(barX, barY, (int)(barWidth * hpPercent), barHeight);
+            _spriteBatch.Draw(pixelTexture, fgRect, Color.Red);
+
+            // 4. BOSS İSMİ (Opsiyonel - Barın üstüne yazar)
+            string bossName = "THE DEATH KNIGHT";
+            Vector2 nameSize = gameFont.MeasureString(bossName);
+            _spriteBatch.DrawString(gameFont, bossName,
+                new Vector2(screenW / 2 - nameSize.X / 2, barY - 25), Color.Red);
+        }
+
 
         _spriteBatch.End();
 
@@ -461,6 +732,41 @@ public class Game1 : Game
         return playerPosition + new Vector2(MathF.Cos(angle) * distance, MathF.Sin(angle) * distance);
     }
 
+    void SpawnBoss()
+    {
+        isBossActive = true;
+
+        // --- GÜVENLİ DOĞMA NOKTASI HESAPLAMA ---
+
+        // 1. Haritanın tam orta noktasını buluyoruz
+        Vector2 mapCenter = new Vector2(mapWidth / 2f, mapHeight / 2f);
+
+        // 2. Kapıdan haritanın ortasına doğru bakan yönü (vektörü) buluyoruz
+        // (Böylece Boss asla duvarın içinde doğmaz, hep içeri doğru doğar)
+        Vector2 spawnDirection = mapCenter - doorPosition;
+
+        // Yönü normalize et (Uzunluğunu 1 yap ki çarpma işlemi düzgün olsun)
+        if (spawnDirection != Vector2.Zero)
+        {
+            spawnDirection.Normalize();
+        }
+
+        // 3. Boss'u kapıdan 350 piksel öteye koyuyoruz
+        float safeDistance = 350f;
+        Vector2 safeSpawnPos = doorPosition + (spawnDirection * safeDistance);
+
+        // ----------------------------------------
+
+        // Artık 'doorPosition' yerine 'safeSpawnPos' kullanıyoruz
+        Enemy boss = new Enemy(safeSpawnPos, 170f, 500, false, Color.White, 1.5f, true);
+
+        enemies.Add(boss);
+        bossReference = boss;
+    }
+
+
+
+
     public class Enemy
     {
         public Vector2 Position;
@@ -474,13 +780,21 @@ public class Game1 : Game
 
         public float HitTimer = 0f;
 
-        public Enemy(Vector2 startPosition, float speed, int health, bool isGhost, Color tint)
+        public float Scale = 0.4f; // Varsayılan boyut (Zombiler için)
+        public bool IsBoss = false;
+
+        public int MaxHealth;
+
+        public Enemy(Vector2 startPosition, float speed, int health, bool isGhost, Color tint, float scale = 0.4f, bool isBoss = false)
         {
             Position = startPosition;
             Speed = speed;
             Health = health;
             IsGhost = isGhost;
             TintColor = tint;
+            Scale = scale;
+            IsBoss = isBoss;
+            MaxHealth = health;
         }
 
         public Vector2 KnockbackVelocity = Vector2.Zero; // İtme hızı
@@ -490,9 +804,11 @@ public class Game1 : Game
 
             if (HitTimer > 0)
                 HitTimer -= dt;
+
+            float resistance = IsBoss ? 10f : 1f;
             // 1. Önce itme kuvvetini sönümle (yavaş yavaş durdur)
             if (KnockbackVelocity.Length() > 10f)
-                KnockbackVelocity -= KnockbackVelocity * 5f * dt;
+                KnockbackVelocity -= KnockbackVelocity * 5f * resistance * dt;
             else
                 KnockbackVelocity = Vector2.Zero;
 

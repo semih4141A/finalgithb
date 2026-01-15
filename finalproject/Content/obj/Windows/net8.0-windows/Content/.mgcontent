@@ -4,14 +4,22 @@
   <Platform>Windows</Platform>
   <Config />
   <SourceFiles>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/../../../../../Downloads/finalbizpngler/ghost.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/boss.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bossdoor.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/character.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/enemyzombie.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/fence.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/File.spritefont</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/gem.png</File>
-    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/ghost.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/ground.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/sword.png</File>
   </SourceFiles>
   <DestFiles>
+    <File>ghost.png</File>
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File>myfont.spritefont</File>
