@@ -116,6 +116,12 @@
 /processorParam:TextureFormat=Color
 /build:gem.png
 
+#begin getdamage.mp3
+/importer:Mp3Importer
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:getdamage.mp3
+
 #begin ground.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -139,4 +145,16 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /build:sword.png
+
+#begin swordsound.mp3
+/importer:Mp3Importer
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:swordsound.mp3
+
+#begin xpcollect.mp3
+/importer:Mp3Importer
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/build:xpcollect.mp3
 

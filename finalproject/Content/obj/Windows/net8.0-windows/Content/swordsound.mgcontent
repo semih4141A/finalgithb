@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PipelineBuildEvent xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <SourceFile>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/swordsound.mp3</SourceFile>
+  <SourceTime>2026-01-16T21:58:01.2348681+03:00</SourceTime>
+  <DestFile>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/Content/swordsound.xnb</DestFile>
+  <DestTime>2026-01-16T22:14:32.2052473+03:00</DestTime>
+  <Importer>Mp3Importer</Importer>
+  <ImporterTime>2025-06-02T13:31:02+03:00</ImporterTime>
+  <Processor>SoundEffectProcessor</Processor>
+  <ProcessorTime>2025-06-02T13:31:02+03:00</ProcessorTime>
+  <Parameters>
+    <Key>Quality</Key>
+    <Value>Best</Value>
+  </Parameters>
+  <Dependencies />
+  <BuildAsset />
+  <BuildOutput />
+</PipelineBuildEvent>

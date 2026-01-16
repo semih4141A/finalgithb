@@ -1,3 +1,4 @@
 Source File,Dest File,Processor Type,Content Type,Source File Size,Dest File Size,Build Seconds
-"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bg_music.mp3","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/bg_music.xnb","SongProcessor","SongContent",7629982,126,2,1350207
-"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/boss_music.mp3","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/boss_music.xnb","SongProcessor","SongContent",1699245,128,0,3666471
+"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/getdamage.mp3","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/getdamage.xnb","SoundEffectProcessor","SoundEffectContent",16800,80745,0,2109883
+"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/swordsound.mp3","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/swordsound.xnb","SoundEffectProcessor","SoundEffectContent",33600,161385,0,120847
+"c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/xpcollect.mp3","c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bin/Windows/xpcollect.xnb","SoundEffectProcessor","SoundEffectContent",6496,66255,0,1102271

@@ -14,8 +14,11 @@
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/fence.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/File.spritefont</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/gem.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/getdamage.mp3</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/ground.png</File>
     <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/sword.png</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/swordsound.mp3</File>
+    <File>C:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/xpcollect.mp3</File>
   </SourceFiles>
   <DestFiles>
     <File>ghost.png</File>
@@ -27,6 +30,9 @@
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File>myfont.spritefont</File>
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />

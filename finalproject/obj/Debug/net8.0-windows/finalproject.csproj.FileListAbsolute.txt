@@ -40,3 +40,9 @@ C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\bg_music.xnb
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\boss_music.wma
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\boss_music.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\getdamage.wma
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\getdamage.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\swordsound.wma
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\swordsound.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\xpcollect.wma
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\xpcollect.xnb
