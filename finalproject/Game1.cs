@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Media;
 
 namespace finalproject;
 
@@ -37,6 +38,9 @@ public class Game1 : Game
     float rotationSpeed = 3f; // Dönüş hızı
 
     float knockbackPower = 500f;
+
+    int swordDamage = 1;          // Kılıcın vuruş gücü (Başlangıçta 1)
+    Color swordColor = Color.White;
 
     Vector2 playerKnockback = Vector2.Zero; // Oyuncunun savrulma hızı
     float playerHitTimer = 0f;
@@ -79,6 +83,9 @@ public class Game1 : Game
     Random random = new Random(); // Class-level random
     float ghostSpawnTimer = 0f; // Hayalet için ayrı timer
 
+    Song backgroundMusic; // Normal oyun müziği
+    Song bossMusic;
+
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
@@ -107,6 +114,15 @@ public class Game1 : Game
         backgroundTexture = Content.Load<Texture2D>("ground");
         fenceTexture = Content.Load<Texture2D>("fence");
         bossTexture = Content.Load<Texture2D>("boss");
+        backgroundMusic = Content.Load<Song>("bg_music");
+        bossMusic = Content.Load<Song>("boss_music");
+
+        // SES AYARI (0.0f ile 1.0f arası)
+        MediaPlayer.Volume = 0.3f; // %30 Ses (Çok kafa ütülemesin)
+        MediaPlayer.IsRepeating = true; // Müzik bitince başa sarsın
+
+        // NORMAL MÜZİĞİ BAŞLAT
+        MediaPlayer.Play(backgroundMusic);
         tilesX = mapWidth / backgroundTexture.Width + 1;
         tilesY = mapHeight / backgroundTexture.Height + 1;
         tileMap = new int[tilesX, tilesY];
@@ -222,7 +238,14 @@ public class Game1 : Game
                 int zHealth = 1;
                 Color zColor = Color.White;
 
-                if (currentLevel >= 8)
+                if (currentLevel >= 10)
+                {
+                    zHealth = 5;
+                    zColor = new Color(150, 255, 150); // Açık Yeşil
+                }
+
+
+                else if (currentLevel >= 8)
                 {
                     zHealth = 3;
                     // Taktik burada: Çok KOYU bir kırmızı (Bordo) veriyoruz.
@@ -239,7 +262,13 @@ public class Game1 : Game
                 int gHealth = 2;
                 Color gColor = Color.White;
 
-                if (currentLevel >= 8)
+                if (currentLevel >= 10)
+                {
+                    gHealth = 5;
+                    gColor = new Color(150, 150, 255); // Açık Mavi
+                }
+
+                else if (currentLevel >= 8)
                 {
                     gHealth = 3;
                     // Level 8 Hayaletler "Mor" ve daha korkunç olsun
@@ -272,41 +301,48 @@ public class Game1 : Game
             // --- DÜŞMAN - OYUNCU ÇARPIŞMASI (GÜNCELLENDİ) ---
             for (int e = enemies.Count - 1; e >= 0; e--)
             {
-                // Mesafe kontrolü (Boss büyük olduğu için mesafeyi biraz artırdık: 40f)
-                float hitDistance = enemies[e].IsBoss ? 45f : 25f;
+                // 1. İSTEK: Boss'un vuruş alanı (Hitbox) büyütüldü
+                // Eskiden 45f idi, şimdi 75f yaptık. Artık içine girmeden sana vurabilir.
+                // Normal zombiler için de 25f'ten 30f'e çıkardık, temas daha net olsun.
+                float hitDistance = enemies[e].IsBoss ? 75f : 30f;
 
                 if (Vector2.Distance(playerPosition, enemies[e].Position) < hitDistance)
                 {
-                    // 1. SENARYO: Çarpan Kişi BOSS ise
+                    // Hasar aldıysak (zaten kırmızıysak) tekrar vuramasınlar (Dokunulmazlık süresi)
+                    if (playerHitTimer > 0) continue;
+
+                    Vector2 pushDir = playerPosition - enemies[e].Position;
+                    if (pushDir != Vector2.Zero) pushDir.Normalize();
+
+                    // SENARYO A: Çarpan Kişi BOSS ise
                     if (enemies[e].IsBoss)
                     {
-                        // Eğer oyuncu zaten hasar almamışsa (Arka arkaya 100 kere vurmasın)
-                        if (playerHitTimer <= 0)
-                        {
-                            playerHealth -= 3; // İSTEK 4: 3 Can götürsün
-                            playerHitTimer = 1.0f; // 1 saniye dokunulmazlık ve kırmızılık
+                        playerHealth -= 3;       // 3 Can gider
+                        playerHitTimer = 1.0f;   // 1 saniye kırmızı kalırsın
 
-                            // İSTEK 1: Oyuncuyu Geri Fırlat (Knockback)
-                            Vector2 pushDir = playerPosition - enemies[e].Position;
-                            if (pushDir != Vector2.Zero) pushDir.Normalize();
-
-                            // Oyuncuyu 1000 gücünde fırlat!
-                            playerKnockback = pushDir * 1000f;
-
-                            // Boss ÖLMESİN! (Listeden silmiyoruz)
-                        }
+                        // Boss çok güçlü iter (1000 gücünde)
+                        playerKnockback = pushDir * 1000f;
                     }
-                    // 2. SENARYO: Çarpan Kişi Normal Zombi ise
+                    // SENARYO B: Çarpan Kişi Normal Zombi ise
                     else
                     {
-                        playerHealth--; // 1 Can götür
-                        enemies.RemoveAt(e); // Zombi intihar saldırısı yaptığı için ölür
+                        playerHealth -= 1;       // 1 Can gider
+
+                        // 2. İSTEK: Zombi vurunca da Kırmızı ol ve Geri Tep
+                        playerHitTimer = 0.5f;   // Yarım saniye kırmızı kal (Boss'tan daha kısa)
+
+                        // Zombi az iter (400 gücünde - Boss'un yarısından az)
+                        playerKnockback = pushDir * 400f;
+
+                        // Zombi intihar saldırısı yaptığı için yok olur
+                        enemies.RemoveAt(e);
                     }
 
                     // Oyun Bitti Kontrolü
                     if (playerHealth <= 0)
                     {
                         currentState = GameState.GameOver;
+                        MediaPlayer.Stop();
                     }
                 }
             }
@@ -345,7 +381,7 @@ public class Game1 : Game
                     // Sadece dokunulmazlık süresi bitmişse hasar ver
                     if (enemies[e].HitTimer <= 0)
                     {
-                        enemies[e].Health--; // Can azalt
+                        enemies[e].Health -= swordDamage; // Can azalt
                         enemies[e].HitTimer = 0.2f; // 0.2 saniye dokunulmazlık ver (Tek yememesi için)
 
                         // GERİ İTME (KNOCKBACK) HESAPLAMA
@@ -357,6 +393,18 @@ public class Game1 : Game
 
                         if (enemies[e].Health <= 0)
                         {
+                            if (enemies[e].IsBoss)
+                            {
+                                isBossActive = false; // Boss öldü
+                                bossReference = null;
+
+                                // Boss müziğini durdur, normal müziğe geri dön
+                                MediaPlayer.Stop();
+                                MediaPlayer.Play(backgroundMusic);
+                            }
+
+
+
                             gems.Add(new ExperienceGem(enemies[e].Position));
                             killCount++;
                             enemies.RemoveAt(e);
@@ -412,6 +460,18 @@ public class Game1 : Game
                 ResetLevelUp();
             }
 
+            if ((currentLevel == 7 || currentLevel == 11) &&
+                kState.IsKeyUp(Keys.D4) && previousKeyState.IsKeyDown(Keys.D4))
+            {
+                swordDamage *= 2; // Mevcut hasarı 2 ile çarp
+
+                // Rengi hasara göre ayarla
+                if (swordDamage >= 4) swordColor = new Color(180, 100, 255); // Mor
+                else if (swordDamage >= 2) swordColor = new Color(255, 100, 100); // Kırmızı
+
+                ResetLevelUp();
+            }
+
             previousKeyState = kState;
         }
 
@@ -443,10 +503,19 @@ public class Game1 : Game
             baseEnemySpeed = 150f;
             rotationSpeed = 3f;
             ghostSpawnTimer = 0f;
+            playerHitTimer = 0f;
+            playerKnockback = Vector2.Zero;
             enemies.Clear();
             gems.Clear();
             swordCount = 1;
             playerPosition = new Vector2(400, 240);
+            swordDamage = 1;            // Hasarı 1'e düşür
+            swordColor = Color.White;   // Rengi beyaza çevir
+
+
+
+            MediaPlayer.Stop();
+            MediaPlayer.Play(backgroundMusic);
 
             isDoorOpen = false;
 
@@ -588,7 +657,7 @@ public class Game1 : Game
         {
             float offset = (MathF.PI * 2 / swordCount) * i;
             // Draw içinde kılıç çizimi:
-            _spriteBatch.Draw(swordTexture, swordPositions[i], null, Color.White, rotationAngle + offset + 1.57f, swordOrigin, 0.3f, SpriteEffects.None, 0f);
+            _spriteBatch.Draw(swordTexture, swordPositions[i], null, swordColor, rotationAngle + offset + 1.57f, swordOrigin, 0.3f, SpriteEffects.None, 0f);
             i++;
         }
 
@@ -669,6 +738,13 @@ public class Game1 : Game
             if (currentLevel >= 4)
             {
                 menuText += "\n3 - Knockback Power";
+            }
+
+            if (currentLevel == 7 || currentLevel == 11)
+            {
+                // Bir sonraki hasarın ne olacağını da gösterelim
+                int nextDmg = swordDamage * 2;
+                menuText += $"\n4 - DOUBLE DAMAGE (Dmg: {swordDamage} > {nextDmg})";
             }
 
             // 3. En sonda tek bir seferde bu değişkeni çizdiriyoruz
@@ -762,6 +838,9 @@ public class Game1 : Game
 
         enemies.Add(boss);
         bossReference = boss;
+
+        MediaPlayer.Stop(); // Öncekini durdur
+        MediaPlayer.Play(bossMusic);
     }
 
 

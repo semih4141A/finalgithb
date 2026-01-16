@@ -25,6 +25,18 @@
 /processorParam:TextureFormat=Color
 /build:../../../../../Downloads/finalbizpngler/ghost.png;ghost.png
 
+#begin bg_music.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:bg_music.mp3
+
+#begin boss_music.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:boss_music.mp3
+
 #begin boss.png
 /importer:TextureImporter
 /processor:TextureProcessor

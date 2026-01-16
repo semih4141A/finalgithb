@@ -36,3 +36,7 @@ C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\ground.xnb
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\fence.xnb
 C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\boss.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\bg_music.wma
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\bg_music.xnb
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\boss_music.wma
+C:\Users\erens\Desktop\Create With Code\Final2biz\finalproject\bin\Debug\net8.0-windows\Content\boss_music.xnb

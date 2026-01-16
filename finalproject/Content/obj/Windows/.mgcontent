@@ -5,6 +5,8 @@
   <Config />
   <SourceFiles>
     <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/../../../../../Downloads/finalbizpngler/ghost.png</File>
+    <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bg_music.mp3</File>
+    <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/boss_music.mp3</File>
     <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/boss.png</File>
     <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/bossdoor.png</File>
     <File>c:/Users/erens/Desktop/Create With Code/Final2biz/finalproject/Content/character.png</File>
@@ -17,6 +19,8 @@
   </SourceFiles>
   <DestFiles>
     <File>ghost.png</File>
+    <File xsi:nil="true" />
+    <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
     <File xsi:nil="true" />
