@@ -82,7 +82,7 @@ public class Game1 : Game
     List<Vector2> swordPositions = new List<Vector2>();
     KeyboardState previousKeyState = Keyboard.GetState();
     Random random = new Random();
-    float ghostSpawnTimer = 0f;
+
 
     Song backgroundMusic;
     Song bossMusic;
@@ -124,7 +124,7 @@ public class Game1 : Game
         swordSound = Content.Load<SoundEffect>("swordsound");
         damageSound = Content.Load<SoundEffect>("getdamage");
 
-        MediaPlayer.Volume = 0.3f;
+        MediaPlayer.Volume = 0.5f;
         MediaPlayer.IsRepeating = true;
 
         MediaPlayer.Play(backgroundMusic);
@@ -189,7 +189,7 @@ public class Game1 : Game
             playerPosition += (velocity + playerKnockback) * dt;
             velocity -= velocity * friction * dt;
 
-            int borderPadding = 40;
+
 
             playerPosition.X = Math.Clamp(playerPosition.X, 0, mapWidth);
             playerPosition.Y = Math.Clamp(playerPosition.Y, 0, mapHeight);
@@ -198,9 +198,8 @@ public class Game1 : Game
             {
                 float distToDoor = Vector2.Distance(playerPosition, doorPosition);
 
-                if (distToDoor < 150f)
+                if (distToDoor < 250f)
                 {
-
                     if (kState.IsKeyDown(Keys.E))
                     {
                         SpawnBoss();
@@ -392,7 +391,7 @@ public class Game1 : Game
             {
                 if (Vector2.Distance(playerPosition, gems[g].Position) < 80f)
                 {
-                    xpSound.Play(0.5f, 0f, 0f);
+                    xpSound.Play(0.1f, 0f, 0f);
                     playerXP += gems[g].Value;
                     gems.RemoveAt(g);
 
@@ -400,6 +399,7 @@ public class Game1 : Game
                     {
                         currentLevel++;
                         currentState = GameState.LevelUp;
+                        MediaPlayer.Volume = 0.2f;
                     }
                 }
             }
@@ -467,7 +467,7 @@ public class Game1 : Game
             spawnInterval = 1.5f;
             baseEnemySpeed = 150f;
             rotationSpeed = 3f;
-            ghostSpawnTimer = 0f;
+
             playerHitTimer = 0f;
             playerKnockback = Vector2.Zero;
             enemies.Clear();
@@ -502,6 +502,7 @@ public class Game1 : Game
             xpToNextLevel = (int)(xpToNextLevel * 1.15f);
             playerXP = 0;
             currentState = GameState.Playing;
+            MediaPlayer.Volume = 0.5f;
         }
     }
 
@@ -576,14 +577,23 @@ public class Game1 : Game
 
             _spriteBatch.Draw(fenceTexture, new Vector2(mapWidth, y), null, Color.White, MathHelper.PiOver2, fenceOrigin, 1f, SpriteEffects.None, 0f);
         }
+
         if (!isDoorOpen)
         {
             Vector2 doorOrigin = new Vector2(doorTexture.Width / 2, doorTexture.Height / 2);
             _spriteBatch.Draw(doorTexture, doorPosition, null, Color.White, 0f, doorOrigin, 2.0f, SpriteEffects.None, 0f);
 
-            if (Vector2.Distance(playerPosition, doorPosition) < 150f)
+            if (Vector2.Distance(playerPosition, doorPosition) < 250f)
             {
-                _spriteBatch.DrawString(gameFont, "PRESS 'E' TO SUMMON BOSS", doorPosition - new Vector2(40, 80), Color.White);
+                string msg = "PRESS 'E' TO SUMMON BOSS";
+
+                Vector2 textSize = gameFont.MeasureString(msg);
+
+                float textX = doorPosition.X - (textSize.X / 2);
+
+                float textY = doorPosition.Y - 120f;
+
+                _spriteBatch.DrawString(gameFont, msg, new Vector2(textX, textY), Color.White);
             }
         }
 
@@ -657,7 +667,29 @@ public class Game1 : Game
         if (currentState == GameState.Playing)
         {
             _spriteBatch.DrawString(gameFont, "HP: " + playerHealth, new Vector2(10, 10), Color.Red);
-            _spriteBatch.DrawString(gameFont, "Level: " + currentLevel, new Vector2(10, 40), Color.White);
+            _spriteBatch.DrawString(gameFont, "LEVEL: " + currentLevel, new Vector2(10, 40), Color.White);
+
+            int barWidth = 400;
+            int barHeight = 20;
+            int screenWidth = GraphicsDevice.Viewport.Width;
+
+            int barX = (screenWidth - barWidth) / 2;
+            int barY = 20;
+
+            Rectangle borderRect = new Rectangle(barX - 2, barY - 2, barWidth + 4, barHeight + 4);
+            _spriteBatch.Draw(pixelTexture, borderRect, Color.White);
+
+            Rectangle bgRect = new Rectangle(barX, barY, barWidth, barHeight);
+            _spriteBatch.Draw(pixelTexture, bgRect, new Color(0, 0, 0, 150));
+
+            float xpRatio = (float)playerXP / (float)xpToNextLevel;
+
+            if (xpRatio > 1f) xpRatio = 1f;
+
+            int fillWidth = (int)(barWidth * xpRatio);
+            Rectangle fgRect = new Rectangle(barX, barY, fillWidth, barHeight);
+
+            _spriteBatch.Draw(pixelTexture, fgRect, Color.Cyan);
         }
 
         if (currentState == GameState.LevelUp)
